@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mariuxi - Maestra de Ceremonias</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark: #0f172a;
+            --light: #f8fafc;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background-color: var(--dark); color: var(--light); overflow-x: hidden; }
+        
+        /* Background Canvas for 3D */
+        #webgl-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+        
+        /* Overlay Gradient to ensure text readability */
+        .overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at 60% 50%, transparent 5%, rgba(15, 23, 42, 0.95) 80%); z-index: 1; pointer-events: none; }
+
+        /* Content Area */
+        .content { position: relative; z-index: 2; width: 100%; max-width: 1000px; padding: 0 2rem; margin: 0 auto; padding-bottom: 100px; }
+        
+        h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--gold); }
+        
+        section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 4rem 0; opacity: 0; transform: translateY(30px); transition: all 1s ease-out; }
+        section.visible { opacity: 1; transform: translateY(0); }
+        
+        /* --- Novedades en la sección Hero --- */
+        .hero { 
+            display: flex; 
+            flex-direction: row;
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 3rem; 
+        }
+        .hero-text { flex: 1; min-width: 300px; }
+        .hero h1 { font-size: 4rem; line-height: 1.1; margin-bottom: 1rem; }
+        .hero p.subtitle { font-size: 1.1rem; text-transform: uppercase; letter-spacing: 3px; color: #cbd5e1; margin-bottom: 1.5rem; font-weight: 600; }
+        .hero .tags { font-size: 0.9rem; font-style: italic; color: var(--gold); word-spacing: 5px; }
+
+        /* Contenedor de la foto creativa */
+        .hero-image-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            min-width: 300px;
+        }
+        .hero-image {
+            width: 100%;
+            max-width: 380px;
+            height: 500px;
+            object-fit: cover;
+            /* Aquí creamos el arco: arriba redondo, abajo ligeramente curvado */
+            border-radius: 200px 200px 20px 20px; 
+            border: 2px solid rgba(212, 175, 55, 0.4);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+            z-index: 10;
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+        }
+        .hero-image:hover {
+            transform: translateY(-15px);
+            box-shadow: 0 35px 60px rgba(212, 175, 55, 0.3);
+        }
+        /* Brillo sutil detrás de la foto */
+        .hero-image-wrapper::after {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.2) 0%, transparent 60%);
+            z-index: 1;
+        }
+
+        p { line-height: 1.8; margin-bottom: 1.5rem; font-weight: 300; font-size: 1.1rem; }
+        
+        /* Glassmorphism Cards */
+        .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(212, 175, 55, 0.2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 20px; padding: 3rem; margin-bottom: 2rem; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+        .card h2 { margin-bottom: 1.5rem; font-size: 2.2rem; }
+        
+        ul { list-style: none; margin-bottom: 1.5rem; }
+        ul li { margin-bottom: 1rem; position: relative; padding-left: 1.8rem; font-weight: 300; font-size: 1.1rem; }
+        ul li::before { content: '✨'; position: absolute; left: 0; top: 2px; font-size: 1rem; color: var(--gold); }
+
+        /* Buttons */
+        .btn-container { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 2.5rem; }
+        .btn { padding: 15px 35px; border-radius: 50px; text-decoration: none; font-weight: 600; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-primary { background: var(--gold); color: var(--dark); box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2); }
+        .btn-primary:hover { background: #b8972e; transform: translateY(-3px); box-shadow: 0 15px 25px rgba(212, 175, 55, 0.4); }
+        .btn-outline { border: 2px solid var(--gold); color: var(--gold); }
+        .btn-outline:hover { background: rgba(212, 175, 55, 0.1); transform: translateY(-3px); }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .hero { flex-direction: column; text-align: center; margin-top: 4rem; }
+            .hero h1 { font-size: 3rem; }
+            .hero .btn-container { justify-content: center; }
+            .overlay { background: rgba(15, 23, 42, 0.85); }
+            .card { padding: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Background -->
+    <div id="webgl-container"></div>
+    <div class="overlay"></div>
+
+    <div class="content">
+        <!-- Hero Section -->
+        <section class="hero" id="home">
+            <div class="hero-text">
+                <p class="subtitle">Magíster en Comunicación Estratégica</p>
+                <h1>Mariuxi<br><span style="color: white;">Maestra de Ceremonias</span></h1>
+                <p class="tags">Carisma | Profesionalismo | Presencia | Distinción | Elegancia | Liderazgo</p>
+                <div class="btn-container">
+                    <a href="https://wa.me/593999999999?text=Hola%20Mariuxi,%20me%20gustar%C3%ADa%20cotizar%20tus%20servicios" target="_blank" class="btn btn-primary"><i class="fab fa-whatsapp"></i> Contáctame</a>
+                    <a href="mailto:correo@ejemplo.com" class="btn btn-outline"><i class="fas fa-envelope"></i> Enviar Correo</a>
+                </div>
+            </div>
+            
+            <!-- Contenedor de la Foto -->
+            <div class="hero-image-wrapper">
+                <!-- REEMPLAZA EL SRC CON LA FOTO DE MARIUXI (ej. "img/mariuxi.png") -->
+                <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Mariuxi - Maestra de Ceremonias" class="hero-image">
+            </div>
+        </section>
+
+        <!-- Trayectoria -->
+        <section id="trayectoria">
+            <div class="card">
+                <h2>Trayectoria y Experiencia</h2>
+                <p>Con más de 10 años de experiencia en el mundo de la comunicación, la producción y la conducción de eventos. Mi trayectoria en televisión me ha permitido crecer profesionalmente, desarrollar una conexión auténtica con el público y perfeccionar la manera de comunicar mensajes con cercanía, elegancia e impacto.</p>
+            </div>
+        </section>
+
+        <!-- Propósito -->
+        <section id="proposito">
+            <div class="card">
+                <h2>Mi Propósito</h2>
+                <p>Me apasiona crear experiencias memorables, conectar con cada audiencia y transmitir la esencia del evento de forma dinámica y profesional. Creo firmemente en la importancia de conocer a cada cliente, entender su visión y convertir cada detalle en un momento especial.</p>
+            </div>
+        </section>
+
+        <!-- Valor -->
+        <section id="valor">
+            <div class="card">
+                <h2>El Valor de Trabajar Juntos</h2>
+                <p>Trabajar conmigo significa contar con una profesional cálida, estratégica y apasionada por lograr eventos con propósito, impacto y excelencia. Mi trabajo se destaca por ofrecer:</p>
+                <ul>
+                    <li>Excelente dominio escénico</li>
+                    <li>Gran capacidad de improvisación</li>
+                    <li>Conexión auténtica con diferentes tipos de públicos</li>
+                    <li>Comunicación estratégica y elegante</li>
+                    <li>Imagen profesional e impecable</li>
+                    <li>Compromiso total y atención personalizada</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Servicios y Condiciones -->
+        <section id="servicios">
+            <div class="card">
+                <h2>Servicios y Condiciones</h2>
+                <p><strong>El Servicio de Maestra de Ceremonias incluye:</strong></p>
+                <ul>
+                    <li>Hasta 3 horas de servicio</li>
+                    <li>Reunión previa de coordinación</li>
+                    <li>Presentación profesional del evento</li>
+                    <li>Acompañamiento y conducción estratégica</li>
+                </ul>
+                <p style="margin-top: 2rem;"><strong>Información Adicional:</strong></p>
+                <ul>
+                    <li>Las horas extras tendrán un valor adicional.</li>
+                    <li>Eventos fuera de la ciudad incluyen costo adicional según logística y traslado.</li>
+                    <li>Para reservar la fecha, se requiere un anticipo del 50% del valor total.</li>
+                </ul>
+                <p style="text-align: center; font-style: italic; color: var(--gold); margin-top: 3rem; font-size: 1.2rem;">MA Froyo - Relaciones Públicas</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // 1. SCROLL REVEAL ANIMATION (Fade In)
+        const sections = document.querySelectorAll('section');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.15 });
+        sections.forEach(sec => observer.observe(sec));
+
+        // 2. THREE.JS SCENE SETUP
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        
+        // Ajustamos la cámara para que el 3D complemente la foto
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.z = 8;
+        camera.position.x = window.innerWidth > 768 ? -2 : 0; // Movido ligeramente a la izquierda para balancear la foto
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // Elegant lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xd4af37, 2);
+        mainLight.position.set(5, 5, 5);
+        scene.add(mainLight);
+
+        const fillLight = new THREE.DirectionalLight(0x2a4365, 1);
+        fillLight.position.set(-5, 0, 5);
+        scene.add(fillLight);
+
+        // Para este archivo usamos una escultura abstracta dorada como placeholder
+        const geometry = new THREE.TorusKnotGeometry(1.5, 0.4, 120, 20);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xd4af37, 
+            metalness: 0.7, 
+            roughness: 0.2,
+            wireframe: false
+        });
+        const personModel = new THREE.Mesh(geometry, material);
+        scene.add(personModel);
+
+        // 4. SCROLL INTERACTION (Horizontal Rotation)
+        let currentScroll = 0;
+        window.addEventListener('scroll', () => {
+            currentScroll = window.scrollY;
+        });
+
+        // 5. ANIMATION LOOP
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Subtle idle floating and rotation
+            personModel.position.y = Math.sin(Date.now() * 0.001) * 0.15;
+            personModel.rotation.x = Math.sin(Date.now() * 0.0005) * 0.1;
+
+            // HORIZONTAL ROTATION BASED ON SCROLL (Smoothed)
+            const targetRotationY = currentScroll * 0.004;
+            personModel.rotation.y += (targetRotationY - personModel.rotation.y) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 6. RESIZE LISTENER
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.position.x = window.innerWidth > 768 ? -2 : 0;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
